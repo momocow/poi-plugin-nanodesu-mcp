@@ -36,7 +36,7 @@ const summarizeArguments = (args: unknown): string | undefined => {
     return undefined
   }
 
-  for (const key of ['path', 'kind']) {
+  for (const key of ['path', 'kind', 'title', 'id']) {
     const value = record[key]
     if (typeof value === 'string' && value.length > 0) {
       return value

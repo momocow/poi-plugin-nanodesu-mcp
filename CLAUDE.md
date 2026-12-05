@@ -28,9 +28,11 @@ node --import tsx scripts/live-check.ts
 This is a poi plugin (a KanColle browser-game companion app) that runs an MCP
 server inside poi's Electron renderer, exposing poi's live redux store —
 ship/fleet/resource state, master data — to MCP clients (e.g. Claude Code) as
-tools. Reading is the whole of it bar one deliberate exception: `poi_hensei_save`
-writes a fleet record into poi-plugin-hensei-nikki (see `src/hensei.ts`), and is
-registered only when it can actually write. See `docs/superpowers/specs/2026-08-09-poi-plugin-chinjufu-mcp-design.md`
+tools. Reading the game is the whole of it bar one deliberate exception:
+`poi_hensei_save` writes a fleet record into poi-plugin-hensei-nikki (see
+`src/hensei.ts`), and is registered only when it can actually write. Separately,
+the `poi_tab_*` tools let an agent draw HTML pages as tabs in this plugin's own
+panel (see `src/tabs.ts`) — that touches nothing but the panel. See `docs/superpowers/specs/2026-08-09-poi-plugin-chinjufu-mcp-design.md`
 for the full design rationale; the essentials:
 
 - **`index.ts`** is the poi plugin entry point (`pluginDidLoad`/`pluginWillUnload`).
@@ -67,6 +69,20 @@ for the full design rationale; the essentials:
   must have state in the store — a dispatch with their reducer unmounted is
   silently discarded. Absent either, `src/server.ts` never registers the tool,
   so a read-only server is the default rather than a setting.
+- **`src/tabs.ts`** is the in-memory `TabStore` behind `poi_tab_show` /
+  `poi_tab_list` / `poi_tab_close`, shared by the server (which writes it) and
+  the panel (which renders it). It also owns which tab is showing, and the
+  content-area size the panel measures (`viewport`, reported to agents so they
+  can lay a page out). Tabs never touch the store or disk and are gone on
+  reload. Each page renders in an `<iframe sandbox="allow-scripts">` — no
+  `allow-same-origin`, because poi's renderer has node integration and a
+  same-origin frame could reach `parent.require` — with `TAB_CSP` prepended to
+  block all network access. Loosening either is a security change.
+- **`src/panel.ts`** is the `reactClass`: a tab bar over the status panel (the
+  fixed first tab) and the agent pages. Its `+` button lets the user open a
+  local `.html` file as a tab through the same `TabStore.show`, so it gets the
+  same sandbox and limits (and its relative links don't load). Inactive tabs are hidden, not
+  unmounted, so a page's scripts and the status panel's edits survive a switch.
 - **`src/paths.ts`** is the security boundary: `ALLOWED_ROOTS` allowlists which
   top-level store branches (`info`, `const`, `fcd`, `wctf`, `battle`, `sortie`,
   `timers`, `misc`) can be read at all; `DENIED_ROOTS` documents *why* the rest
@@ -126,7 +142,7 @@ for the full design rationale; the essentials:
 - **`src/timeout.ts`** (`withTimeout`) exists for the same class of problem —
   turning a promise that might never settle into a bounded failure with a
   message, since a silent hang is otherwise indistinguishable from a slow start.
-- **`src/status.ts`** is the poi status-panel `reactClass`, built with
+- **`src/status.ts`** is the status panel (the first tab of `src/panel.ts`), built with
   `React.createElement` (not JSX/hooks) so it works regardless of which React
   version poi supplies. Its user-facing strings route through `src/i18n.ts`'s
   `t()`, which reads poi's `window.i18n[NAMESPACE]` translator (`NAMESPACE` must

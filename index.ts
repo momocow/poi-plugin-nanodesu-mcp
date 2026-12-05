@@ -13,7 +13,9 @@ import { loadQuestLineDb, withQuestLine } from './src/questline.ts'
 import { DEFAULT_RECENT_LIMIT } from './src/request-log.ts'
 import { SettingsPanel } from './src/settings.ts'
 import { DEFAULT_PORT, startMcpServer, type ServerHandle } from './src/server.ts'
-import { setStatus, StatusPanel } from './src/status.ts'
+import { PluginPanel } from './src/panel.ts'
+import { setStatus } from './src/status.ts'
+import { tabStore } from './src/tabs.ts'
 import { withTimeout } from './src/timeout.ts'
 
 export { PORT_CONFIG_KEY, RECENT_CONFIG_KEY } from './src/config.ts'
@@ -28,7 +30,8 @@ const LOG_PREFIX = '[poi-plugin-nanodesu-mcp]'
 
 let handle: ServerHandle | undefined
 
-export const reactClass = StatusPanel
+/** The tab bar over the status panel and agent-written pages; see src/panel.ts. */
+export const reactClass = PluginPanel
 
 /** poi's settings page renders this; see src/settings.ts. */
 export const settingsClass = SettingsPanel
@@ -104,6 +107,7 @@ export const pluginDidLoad = (): void => {
       readBattle,
       dispatch,
       hensei,
+      tabs: tabStore,
       port,
       recentLimit,
       onStatus: setStatus,
