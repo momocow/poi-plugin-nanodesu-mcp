@@ -171,15 +171,10 @@ agent 開的分頁完全相同。
 
 ## 安裝
 
-把這個 repo 用 symlink 掛進 poi 的插件目錄（沒有發佈到 npm）：
-
-```sh
-ln -s /path/to/poi-plugin-nanodesu-mcp \
-  "$HOME/Library/Application Support/poi/plugins/node_modules/poi-plugin-nanodesu-mcp"
-```
-
-然後在 poi 裡重載插件（或重啟 poi）。本專案以原始 TypeScript 發佈、沒有建置
-步驟——poi 會在 `require()` 時即時轉譯 `.ts`。
+插件已發佈到 npm：
+[`poi-plugin-nanodesu-mcp`](https://www.npmjs.com/package/poi-plugin-nanodesu-mcp)。
+在 poi 的「設定 → 插件」輸入套件名稱 `poi-plugin-nanodesu-mcp` 安裝，裝好後
+重啟 poi（或重載插件）即可。之後的版本更新也從同一個頁面進行。
 
 伺服器只在 poi 的**主視窗**啟動。狀態（listening／stopped／error、端點網址、
 請求計數）會顯示在 poi 插件面板的「狀態」分頁。開始監聽後（預設
@@ -233,6 +228,17 @@ claude mcp add poi --transport http http://127.0.0.1:12450/mcp
 所以看得出來它不在（工具列表裡沒有），而不是呼叫了才發現沒效果。
 
 ## 開發
+
+要跑還沒發佈的原始碼，把這個 repo 用 symlink 掛進 poi 的插件目錄（取代從 npm
+裝的那份），再到 poi 裡重載插件：
+
+```sh
+ln -s /path/to/poi-plugin-nanodesu-mcp \
+  "$HOME/Library/Application Support/poi/plugins/node_modules/poi-plugin-nanodesu-mcp"
+```
+
+本專案以原始 TypeScript 發佈、沒有建置步驟——poi 會在 `require()` 時即時轉譯
+`.ts`。
 
 ```sh
 npm test           # node:test，跑 test/*.test.ts
