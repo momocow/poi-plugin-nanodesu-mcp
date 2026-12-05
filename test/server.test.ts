@@ -6,6 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
 import { startMcpServer, type ServerHandle, type ServerStatus } from '../src/server.ts'
+import { TabStore } from '../src/tabs.ts'
 import store from './fixtures/store.json' with { type: 'json' }
 
 type TextContent = { type: string; text: string }
@@ -370,5 +371,54 @@ describe('mcp server with a dispatch', () => {
 
     assert.equal(isError(result), true)
     assert.equal(sent.length, before)
+  })
+})
+
+describe('mcp server with tabs', () => {
+  let handle: ServerHandle
+  let client: Client
+  const tabs = new TabStore()
+
+  before(async () => {
+    handle = await startMcpServer({ getStore: () => store, tabs, port: 0, portFile: null })
+    client = new Client({ name: 'test-client', version: '1.0.0' })
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${handle.port}/mcp`)),
+    )
+  })
+
+  after(async () => {
+    await client.close()
+    await handle.close()
+  })
+
+  test('offers the tab tools only when given a tab store', async () => {
+    const { tools } = await client.listTools()
+    const names = tools.map((t) => t.name)
+    for (const name of ['poi_tab_show', 'poi_tab_list', 'poi_tab_close']) {
+      assert.ok(names.includes(name), name)
+    }
+  })
+
+  test('show, list, and close round-trip through the shared store', async () => {
+    tabs.setViewport({ width: 640, height: 480 })
+    const shown = await client.callTool({
+      name: 'poi_tab_show',
+      arguments: { title: 'Fleet', html: '<p>1</p>' },
+    })
+    assert.equal(isError(shown), false, textOf(shown))
+    const { id, viewport } = JSON.parse(textOf(shown))
+    assert.deepEqual(viewport, { width: 640, height: 480 })
+    assert.equal(tabs.snapshot().active, id)
+
+    const listed = JSON.parse(textOf(await client.callTool({ name: 'poi_tab_list', arguments: {} })))
+    assert.deepEqual(listed.tabs.map((tab: { id: string }) => tab.id), [id])
+
+    const closed = await client.callTool({ name: 'poi_tab_close', arguments: { id } })
+    assert.equal(isError(closed), false, textOf(closed))
+    assert.equal(tabs.snapshot().tabs.length, 0)
+
+    const again = await client.callTool({ name: 'poi_tab_close', arguments: { id } })
+    assert.equal(isError(again), true)
   })
 })

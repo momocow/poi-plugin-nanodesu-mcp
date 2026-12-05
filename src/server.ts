@@ -30,6 +30,7 @@ import {
   MAX_LOOKUP_IDS,
   MAX_MAX_BYTES,
 } from './tools.ts'
+import { MAX_HTML_BYTES, MAX_TABS, MAX_TITLE_LENGTH, type TabStore } from './tabs.ts'
 import { passthroughValidator } from './validator.ts'
 
 export const SERVER_NAME = 'poi-nanodesu-mcp'
@@ -70,6 +71,11 @@ export type ServerOptions = {
    */
   dispatch?: (action: unknown) => void
   hensei?: HenseiCalc
+  /**
+   * The panel's agent-written tabs. The poi_tab_* tools are registered only
+   * when given — outside poi there is no panel to draw on.
+   */
+  tabs?: TabStore
   port: number
   host?: string
   onStatus?: (status: ServerStatus) => void
@@ -381,6 +387,62 @@ async function buildMcpServer(options: ServerOptions): Promise<McpServer> {
       adaptPure((args: HenseiSaveArgs) =>
         poiHenseiSave({ store: getStore(), dispatch, calc: hensei }, args),
       ),
+    )
+  }
+
+  const { tabs } = options
+  if (tabs !== undefined) {
+    server.registerTool(
+      'poi_tab_show',
+      {
+        title: 'Show a page in the poi panel',
+        description:
+          "Show an HTML page to the user as a tab in this plugin's panel inside poi, next to " +
+          'its status tab, and switch to it — for a table, chart, or summary that reads better ' +
+          'as a page than as chat. Omit id to open a new tab (the id is returned); pass an id ' +
+          'to replace that tab\'s page. The page runs in an isolated frame with scripts ' +
+          'allowed but no network: inline all CSS, JS, and images (data: URIs), and fetch ' +
+          'nothing — read the data with the other tools and write it into the page. Dialogs ' +
+          '(alert/confirm) are blocked. The frame starts as a blank white page. ' +
+          'The result carries viewport, the tab\'s visible size in CSS pixels, so lay the page ' +
+          'out for it (it is absent until the user has opened the panel). ' +
+          `At most ${MAX_TABS} tabs; tabs do not survive a plugin reload.`,
+        inputSchema: {
+          id: z
+            .string()
+            .optional()
+            .describe('The tab to replace, from an earlier result or poi_tab_list.'),
+          title: z.string().describe(`Tab label, at most ${MAX_TITLE_LENGTH} characters.`),
+          html: z
+            .string()
+            .describe(`A complete HTML document or fragment, at most ${MAX_HTML_BYTES} bytes.`),
+        },
+      },
+      adaptPure((args: Parameters<TabStore['show']>[0]) => tabs.show(args)),
+    )
+
+    server.registerTool(
+      'poi_tab_list',
+      {
+        title: 'List the poi panel tabs',
+        description:
+          'List the tabs opened with poi_tab_show (id, title, updatedAt), which one is ' +
+          "showing, and viewport: the tab area's visible size in CSS pixels, absent until the " +
+          'user has opened the panel. Call it before poi_tab_show to size a page, or to find ' +
+          'the id of a tab to replace or close.',
+        inputSchema: {},
+      },
+      adaptPure(() => tabs.list()),
+    )
+
+    server.registerTool(
+      'poi_tab_close',
+      {
+        title: 'Close a poi panel tab',
+        description: 'Close a tab opened with poi_tab_show. The status tab cannot be closed.',
+        inputSchema: { id: z.string().describe('The tab to close.') },
+      },
+      adaptPure((args: { id: string }) => tabs.close(args.id)),
     )
   }
 
