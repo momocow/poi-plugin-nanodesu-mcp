@@ -3,6 +3,11 @@
   "version": "0.3.0",
   "description": "Expose poi's live game state to agents over MCP",
   "main": "index.ts",
+  "files": [
+    "index.ts",
+    "src",
+    "i18n"
+  ],
   "license": "MIT",
   "scripts": {
     "test": "node --import tsx --test test/*.test.ts",
