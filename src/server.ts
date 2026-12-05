@@ -6,6 +6,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
 
+import pkg from '../package.json'
 import { type ReadBattle } from './battles.ts'
 import { HENSEI_DATA_PATH, type HenseiCalc } from './hensei.ts'
 import {
@@ -34,7 +35,12 @@ import { MAX_HTML_BYTES, MAX_TABS, MAX_TITLE_LENGTH, type TabStore } from './tab
 import { passthroughValidator } from './validator.ts'
 
 export const SERVER_NAME = 'poi-nanodesu-mcp'
-export const SERVER_VERSION = '0.1.0'
+/**
+ * The published version, so `npm version` is the only place it changes. A
+ * plain import rather than `with { type: 'json' }`: poi transpiles this file
+ * to CommonJS, where it becomes a `require()` of the JSON, which Node reads.
+ */
+export const SERVER_VERSION: string = pkg.version
 export const DEFAULT_PORT = 12450
 
 const MAX_BODY_BYTES = 1024 * 1024

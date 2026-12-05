@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test, describe, before, after } from 'node:test'
 
 import { startMcpServer, defaultPortFile, type ServerHandle } from '../src/server.ts'
+import pkg from '../package.json' with { type: 'json' }
 import store from './fixtures/store.json' with { type: 'json' }
 
 describe('health endpoint', () => {
@@ -33,7 +34,7 @@ describe('health endpoint', () => {
   test('identifies the server and version', async () => {
     const body = await (await fetch(`http://127.0.0.1:${handle.port}/health`)).json()
     assert.equal(typeof body.name, 'string')
-    assert.equal(typeof body.version, 'string')
+    assert.equal(body.version, pkg.version)
   })
 
   test('reports the store as ready when game data is present', async () => {
